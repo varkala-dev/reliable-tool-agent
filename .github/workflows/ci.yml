@@ -1,0 +1,25 @@
+name: Checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+      - name: Install local test dependencies when needed
+        run: |
+          if [ -f requirements-dev.txt ]; then python -m pip install -r requirements-dev.txt; fi
+      - name: Run the Python suite offline from model providers
+        run: python -m unittest discover -v
+      - name: Check bundled browser replay handlers
+        run: |
+          for smoke in demo_smoke.cjs demo_ui_smoke.cjs; do
+            if [ -f "$smoke" ]; then node "$smoke"; fi
+          done

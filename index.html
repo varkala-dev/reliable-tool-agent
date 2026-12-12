@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reliable Tool Agent · Offline Replay</title><style>
+:root { color-scheme:light; --ink:#192b35; --muted:#415a67; --line:#d2e0e5;
+  color:var(--ink); background:#eef3f5; font:16px/1.52 system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; }
+main { width:min(100% - 2rem,58rem); margin:2rem auto; }
+header { padding:clamp(1.2rem,5vw,2.8rem); border-radius:1.15rem; background:#182f3b; color:#f1f8f8; }
+h1 { font-size:clamp(2.05rem,6vw,4.2rem); line-height:1.08; margin:.25rem 0 .65rem; }
+header p { max-width:40rem; margin:.55rem 0; }
+.kicker { color:#a1eadd; font-size:.76rem; font-weight:750; letter-spacing:.11em; }
+.panel { background:white; padding:clamp(1rem,4vw,2rem); border:1px solid var(--line); border-radius:1rem; margin-top:1rem; }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:.6rem; margin:0; }
+.metrics div { background:#e8f3f3; border-radius:.55rem; padding:.7rem; }
+dt { color:var(--muted); font-size:.86rem; }
+dd { margin:.15rem 0 0; font-size:1.35rem; font-weight:750; }
+h2 { margin:1.15rem 0 .35rem; }
+h3 { margin:.85rem 0 .3rem; }
+.muted { color:var(--muted); }
+details { border:1px solid var(--line); border-radius:.62rem; padding:.55rem .72rem; margin:.55rem 0; }
+summary { cursor:pointer; font-weight:700; }
+summary:focus-visible { outline:3px solid #ad551a; outline-offset:.22rem; }
+.state { font-weight:700; color:#155d51; }
+.timeline { padding-left:1.45rem; }
+.timeline li { border-bottom:1px solid var(--line); margin:.3rem 0; padding:.4rem 0; }
+.data { color:var(--muted); display:block; font-size:.85rem; overflow-wrap:anywhere; }
+.pill { display:inline-block; background:#d7efe9; color:#12614f; padding:.1rem .45rem; margin-left:.3rem;
+  border-radius:.4rem; font-size:.75rem; font-weight:750; }
+.warn { background:#ffeadf; color:#823514; }
+@media(max-width:480px) { main { width:calc(100% - 1rem); margin:.5rem auto; } }
+</style></head>
+<body><main><header><p class="kicker">AI ENGINEERING / TOOL EXECUTION</p>
+<h1>Reliable Tool Agent</h1>
+<p>Inspect how a simulated support-ticket action is prepared, approved, and applied without duplicating the effect.</p>
+<p><strong>Offline replay:</strong> This page displays a real SQLite trace from seeded scenarios. It runs no agent
+and makes no requests. The planner and approvals in this replay are fixtures, not live model or human actions.</p>
+</header><section class="panel" aria-label="Scenario results"><dl class="metrics"><div><dt>Scenarios passed</dt><dd>7/7</dd></div><div><dt>Checks passed</dt><dd>23/23</dd></div><div><dt>Expected refusals</dt><dd>9</dd></div><div><dt>Simulated effects</dt><dd>2</dd></div></dl>
+<h2>Open a scenario to inspect its journal</h2>
+<p class="muted">The first replay includes a failed attempt, a restart, a successful retry, and an acknowledgment replay.</p>
+
+<details name="scenario" open>
+<summary>Rollback, restart, recover, replay</summary>
+<p class="state">Committed effects: 1 · Final ticket: resolved</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Ticket read</strong><span class="data">found: True · ticket id: ticket-demo</span></li><li><strong>Prepared · op-demo</strong><span class="data">expected revision: 1 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7 · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Approved · op-demo</strong><span class="data">actor: fixture-supervisor · expires at: 1300 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7</span></li><li><strong>Attempt · op-demo</strong><span class="data">budget: 2 · number: 1</span></li><li><strong>Transient failure · op-demo</strong> <span class="pill warn">No effect</span><span class="data">attempts remaining: 1 · writes rolled back: True</span></li><li><strong>Attempt · op-demo</strong><span class="data">budget: 2 · number: 2</span></li><li><strong>Effect committed · op-demo</strong> <span class="pill">Commit</span><span class="data">revision: 2 · status: resolved · ticket id: ticket-demo</span></li><li><strong>Replayed · op-demo</strong><span class="data">source: durable_result</span></li></ol>
+<h3>Scenario checks</h3><ul><li>Read-only preparation sees an open ticket <span class="pill">Met</span></li><li>Injected transient error is retryable <span class="pill">Met</span></li><li>Tentative writes were rolled back <span class="pill">Met</span></li><li>A fresh process-equivalent engine recovers using the stored approval and budget <span class="pill">Met</span></li><li>Later duplicate request replays the result without needing a new approval <span class="pill">Met</span></li><li>Exactly one effect committed <span class="pill">Met</span></li></ul></details>
+
+<details name="scenario">
+<summary>Planner cannot authorize its own mutation</summary>
+<p class="state">Committed effects: 0 · Final ticket: open</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Prepared · op-demo</strong><span class="data">expected revision: 1 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7 · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: untrusted_approver</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: approval_required</span></li></ol>
+<h3>Scenario checks</h3><ul><li>Untrusted approval rejected <span class="pill">Met</span></li><li>Approval is required to execute <span class="pill">Met</span></li><li>No effects committed <span class="pill">Met</span></li></ul></details>
+
+<details name="scenario">
+<summary>Approval cannot be reused for a changed command</summary>
+<p class="state">Committed effects: 0 · Final ticket: open</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Prepared · op-demo</strong><span class="data">expected revision: 1 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7 · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Approved · op-demo</strong><span class="data">actor: fixture-supervisor · expires at: 1300 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: operation_id_already_bound</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: fingerprint_mismatch</span></li></ol>
+<h3>Scenario checks</h3><ul><li>Operation ID cannot be rebound <span class="pill">Met</span></li><li>Wrong fingerprint rejected <span class="pill">Met</span></li><li>No effects committed <span class="pill">Met</span></li></ul></details>
+
+<details name="scenario">
+<summary>Expired approval cannot be refreshed by replaying it</summary>
+<p class="state">Committed effects: 0 · Final ticket: open</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Prepared · op-demo</strong><span class="data">expected revision: 1 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7 · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Approved · op-demo</strong><span class="data">actor: fixture-supervisor · expires at: 1300 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7</span></li><li><strong>Existing approval · op-demo</strong><span class="data">expires at: 1300</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: approval_expired</span></li></ol>
+<h3>Scenario checks</h3><ul><li>Expired approval rejected at the boundary <span class="pill">Met</span></li><li>No effects committed <span class="pill">Met</span></li></ul></details>
+
+<details name="scenario">
+<summary>Ticket revision changed after planning</summary>
+<p class="state">Committed effects: 1 · Final ticket: resolved</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Prepared · op-a</strong><span class="data">expected revision: 1 · fingerprint: f78f63b7df74678c22cb91695643793f90033e89771c99cf60d833f1d002d4aa · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Prepared · op-b</strong><span class="data">expected revision: 1 · fingerprint: 3d188d7a35a921aa156b5dd9bd5990530ad020cf65a21ab4ab59f241f7e61874 · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Approved · op-a</strong><span class="data">actor: fixture-supervisor · expires at: 1300 · fingerprint: f78f63b7df74678c22cb91695643793f90033e89771c99cf60d833f1d002d4aa</span></li><li><strong>Approved · op-b</strong><span class="data">actor: fixture-supervisor · expires at: 1300 · fingerprint: 3d188d7a35a921aa156b5dd9bd5990530ad020cf65a21ab4ab59f241f7e61874</span></li><li><strong>Attempt · op-a</strong><span class="data">budget: 2 · number: 1</span></li><li><strong>Effect committed · op-a</strong> <span class="pill">Commit</span><span class="data">revision: 2 · status: resolved · ticket id: ticket-demo</span></li><li><strong>Refused · op-b</strong> <span class="pill warn">No effect</span><span class="data">reason: stale_ticket</span></li></ol>
+<h3>Scenario checks</h3><ul><li>First approved operation committed <span class="pill">Met</span></li><li>Second approval is stale <span class="pill">Met</span></li><li>Exactly one effect committed <span class="pill">Met</span></li></ul></details>
+
+<details name="scenario">
+<summary>Persistent failures stop at the retry budget</summary>
+<p class="state">Committed effects: 0 · Final ticket: open</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Prepared · op-demo</strong><span class="data">expected revision: 1 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7 · note: Resolved after checking the synthetic checklist. · ticket id: ticket-demo · tool: resolve_ticket</span></li><li><strong>Approved · op-demo</strong><span class="data">actor: fixture-supervisor · expires at: 1300 · fingerprint: 1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7</span></li><li><strong>Attempt · op-demo</strong><span class="data">budget: 2 · number: 1</span></li><li><strong>Transient failure · op-demo</strong> <span class="pill warn">No effect</span><span class="data">attempts remaining: 1 · writes rolled back: True</span></li><li><strong>Attempt · op-demo</strong><span class="data">budget: 2 · number: 2</span></li><li><strong>Transient failure · op-demo</strong> <span class="pill warn">No effect</span><span class="data">attempts remaining: 0 · writes rolled back: True</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: attempt_budget_exhausted</span></li></ol>
+<h3>Scenario checks</h3><ul><li>Both simulated failures roll back <span class="pill">Met</span></li><li>Budget persisted across restart <span class="pill">Met</span></li><li>No effects committed <span class="pill">Met</span></li></ul></details>
+
+<details name="scenario">
+<summary>Malformed tool or extra fields are rejected</summary>
+<p class="state">Committed effects: 0 · Final ticket: open</p>
+<h3>Journal entries</h3><ol class="timeline"><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: invalid_tool_request</span></li><li><strong>Refused · op-demo</strong> <span class="pill warn">No effect</span><span class="data">reason: invalid_tool_request</span></li></ol>
+<h3>Scenario checks</h3><ul><li>Extra fields rejected <span class="pill">Met</span></li><li>Unknown tool rejected <span class="pill">Met</span></li><li>No effects committed <span class="pill">Met</span></li></ul></details>
+</section></main></body></html>

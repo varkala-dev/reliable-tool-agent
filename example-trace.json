@@ -1,0 +1,481 @@
+{
+  "trace_version": 1,
+  "summary": {
+    "scenarios": 7,
+    "passed": 7,
+    "checks": 23,
+    "checks_passed": 23,
+    "simulated_effects": 2,
+    "refusals": 9
+  },
+  "scenarios": [
+    {
+      "id": "retry",
+      "title": "Rollback, restart, recover, replay",
+      "passed": true,
+      "checks": {
+        "Read-only preparation sees an open ticket": true,
+        "Injected transient error is retryable": true,
+        "Tentative writes were rolled back": true,
+        "A fresh process-equivalent engine recovers using the stored approval and budget": true,
+        "Later duplicate request replays the result without needing a new approval": true,
+        "Exactly one effect committed": true
+      },
+      "effect_count": 1,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "resolved",
+        "revision": 2
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "ticket_read",
+          "operation_id": null,
+          "detail": {
+            "found": true,
+            "ticket_id": "ticket-demo"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "prepared",
+          "operation_id": "op-demo",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 3,
+          "event": "approved",
+          "operation_id": "op-demo",
+          "detail": {
+            "actor": "fixture-supervisor",
+            "expires_at": 1300,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7"
+          }
+        },
+        {
+          "sequence": 4,
+          "event": "attempt",
+          "operation_id": "op-demo",
+          "detail": {
+            "budget": 2,
+            "number": 1
+          }
+        },
+        {
+          "sequence": 5,
+          "event": "transient_failure",
+          "operation_id": "op-demo",
+          "detail": {
+            "attempts_remaining": 1,
+            "writes_rolled_back": true
+          }
+        },
+        {
+          "sequence": 6,
+          "event": "attempt",
+          "operation_id": "op-demo",
+          "detail": {
+            "budget": 2,
+            "number": 2
+          }
+        },
+        {
+          "sequence": 7,
+          "event": "effect_committed",
+          "operation_id": "op-demo",
+          "detail": {
+            "revision": 2,
+            "status": "resolved",
+            "ticket_id": "ticket-demo"
+          }
+        },
+        {
+          "sequence": 8,
+          "event": "replayed",
+          "operation_id": "op-demo",
+          "detail": {
+            "source": "durable_result"
+          }
+        }
+      ]
+    },
+    {
+      "id": "approval",
+      "title": "Planner cannot authorize its own mutation",
+      "passed": true,
+      "checks": {
+        "Untrusted approval rejected": true,
+        "Approval is required to execute": true,
+        "No effects committed": true
+      },
+      "effect_count": 0,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "open",
+        "revision": 1
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "prepared",
+          "operation_id": "op-demo",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "untrusted_approver"
+          }
+        },
+        {
+          "sequence": 3,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "approval_required"
+          }
+        }
+      ]
+    },
+    {
+      "id": "binding",
+      "title": "Approval cannot be reused for a changed command",
+      "passed": true,
+      "checks": {
+        "Operation ID cannot be rebound": true,
+        "Wrong fingerprint rejected": true,
+        "No effects committed": true
+      },
+      "effect_count": 0,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "open",
+        "revision": 1
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "prepared",
+          "operation_id": "op-demo",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "approved",
+          "operation_id": "op-demo",
+          "detail": {
+            "actor": "fixture-supervisor",
+            "expires_at": 1300,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7"
+          }
+        },
+        {
+          "sequence": 3,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "operation_id_already_bound"
+          }
+        },
+        {
+          "sequence": 4,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "fingerprint_mismatch"
+          }
+        }
+      ]
+    },
+    {
+      "id": "expired",
+      "title": "Expired approval cannot be refreshed by replaying it",
+      "passed": true,
+      "checks": {
+        "Expired approval rejected at the boundary": true,
+        "No effects committed": true
+      },
+      "effect_count": 0,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "open",
+        "revision": 1
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "prepared",
+          "operation_id": "op-demo",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "approved",
+          "operation_id": "op-demo",
+          "detail": {
+            "actor": "fixture-supervisor",
+            "expires_at": 1300,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7"
+          }
+        },
+        {
+          "sequence": 3,
+          "event": "existing_approval",
+          "operation_id": "op-demo",
+          "detail": {
+            "expires_at": 1300
+          }
+        },
+        {
+          "sequence": 4,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "approval_expired"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stale",
+      "title": "Ticket revision changed after planning",
+      "passed": true,
+      "checks": {
+        "First approved operation committed": true,
+        "Second approval is stale": true,
+        "Exactly one effect committed": true
+      },
+      "effect_count": 1,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "resolved",
+        "revision": 2
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "prepared",
+          "operation_id": "op-a",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "f78f63b7df74678c22cb91695643793f90033e89771c99cf60d833f1d002d4aa",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "prepared",
+          "operation_id": "op-b",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "3d188d7a35a921aa156b5dd9bd5990530ad020cf65a21ab4ab59f241f7e61874",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 3,
+          "event": "approved",
+          "operation_id": "op-a",
+          "detail": {
+            "actor": "fixture-supervisor",
+            "expires_at": 1300,
+            "fingerprint": "f78f63b7df74678c22cb91695643793f90033e89771c99cf60d833f1d002d4aa"
+          }
+        },
+        {
+          "sequence": 4,
+          "event": "approved",
+          "operation_id": "op-b",
+          "detail": {
+            "actor": "fixture-supervisor",
+            "expires_at": 1300,
+            "fingerprint": "3d188d7a35a921aa156b5dd9bd5990530ad020cf65a21ab4ab59f241f7e61874"
+          }
+        },
+        {
+          "sequence": 5,
+          "event": "attempt",
+          "operation_id": "op-a",
+          "detail": {
+            "budget": 2,
+            "number": 1
+          }
+        },
+        {
+          "sequence": 6,
+          "event": "effect_committed",
+          "operation_id": "op-a",
+          "detail": {
+            "revision": 2,
+            "status": "resolved",
+            "ticket_id": "ticket-demo"
+          }
+        },
+        {
+          "sequence": 7,
+          "event": "refused",
+          "operation_id": "op-b",
+          "detail": {
+            "reason": "stale_ticket"
+          }
+        }
+      ]
+    },
+    {
+      "id": "budget",
+      "title": "Persistent failures stop at the retry budget",
+      "passed": true,
+      "checks": {
+        "Both simulated failures roll back": true,
+        "Budget persisted across restart": true,
+        "No effects committed": true
+      },
+      "effect_count": 0,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "open",
+        "revision": 1
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "prepared",
+          "operation_id": "op-demo",
+          "detail": {
+            "expected_revision": 1,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7",
+            "note": "Resolved after checking the synthetic checklist.",
+            "ticket_id": "ticket-demo",
+            "tool": "resolve_ticket"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "approved",
+          "operation_id": "op-demo",
+          "detail": {
+            "actor": "fixture-supervisor",
+            "expires_at": 1300,
+            "fingerprint": "1a893a5ca5d863e9fafb948872cbbc7df2a5944417c496a11145f0c3c21adcf7"
+          }
+        },
+        {
+          "sequence": 3,
+          "event": "attempt",
+          "operation_id": "op-demo",
+          "detail": {
+            "budget": 2,
+            "number": 1
+          }
+        },
+        {
+          "sequence": 4,
+          "event": "transient_failure",
+          "operation_id": "op-demo",
+          "detail": {
+            "attempts_remaining": 1,
+            "writes_rolled_back": true
+          }
+        },
+        {
+          "sequence": 5,
+          "event": "attempt",
+          "operation_id": "op-demo",
+          "detail": {
+            "budget": 2,
+            "number": 2
+          }
+        },
+        {
+          "sequence": 6,
+          "event": "transient_failure",
+          "operation_id": "op-demo",
+          "detail": {
+            "attempts_remaining": 0,
+            "writes_rolled_back": true
+          }
+        },
+        {
+          "sequence": 7,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "attempt_budget_exhausted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "title": "Malformed tool or extra fields are rejected",
+      "passed": true,
+      "checks": {
+        "Extra fields rejected": true,
+        "Unknown tool rejected": true,
+        "No effects committed": true
+      },
+      "effect_count": 0,
+      "final_ticket": {
+        "ticket_id": "ticket-demo",
+        "subject": "A fictional customer cannot see their rehearsal invoice.",
+        "status": "open",
+        "revision": 1
+      },
+      "journal": [
+        {
+          "sequence": 1,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "invalid_tool_request"
+          }
+        },
+        {
+          "sequence": 2,
+          "event": "refused",
+          "operation_id": "op-demo",
+          "detail": {
+            "reason": "invalid_tool_request"
+          }
+        }
+      ]
+    }
+  ]
+}

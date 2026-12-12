@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+build/
+*.sqlite3
+.DS_Store
